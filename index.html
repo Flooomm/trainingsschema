@@ -1,0 +1,653 @@
+import { useState, useEffect, useCallback } from "react";
+
+const ACCENT = "#C8FF00";
+const ACCENT_DIM = "#a3cc00";
+
+const initialWeek5 = {
+  weekNum: 1,
+  days: [
+    {
+      id: 1, label: "Day 1 — Upper / Push",
+      exercises: [
+        { id: "e1", name: "Bench Press", sets: 1, reps: [1], weights: [77.5], rpe: [8], type: "compound", muscle: "chest" },
+        { id: "e2", name: "Bench Press (werksets)", sets: 3, reps: [6,6,6], weights: [62.5,65,67.5], rpe: [7,8,8.5], type: "compound", muscle: "chest" },
+        { id: "e3", name: "Pull Ups", sets: 3, reps: [6,6,6], weights: [0,0,0], rpe: [6,7,8], type: "compound", muscle: "back" },
+        { id: "e4", name: "Dumbbell Lateral Raises", sets: 3, reps: [12,12,12], weights: [9,9,10], rpe: [8,8,8], type: "accessory", muscle: "shoulders" },
+        { id: "e5", name: "Seated Flies", sets: 3, reps: [12,12,12], weights: [59,66,66], rpe: [7,8,8], type: "accessory", muscle: "chest" },
+        { id: "e6", name: "Incline Dumbbell Curls", sets: 3, reps: [12,10,8], weights: [10,12,12], rpe: [7,8,9], type: "accessory", muscle: "biceps" },
+        { id: "e7", name: "Standing Bicep Cable", sets: 3, reps: [12,10,8], weights: [50,52.5,55], rpe: [7,8,9], type: "accessory", muscle: "biceps" },
+        { id: "e8", name: "Dumbbell Skull Crushers", sets: 4, reps: [12,12,12,12], weights: [25,27.5,27.5,30], rpe: [7,7.5,8,8], type: "accessory", muscle: "triceps" },
+        { id: "e9", name: "Standing Tricep Pushdown", sets: 3, reps: [12,12,12], weights: [20,22,24], rpe: [7,8,8], type: "accessory", muscle: "triceps" },
+      ]
+    },
+    {
+      id: 2, label: "Day 2 — Legs",
+      exercises: [
+        { id: "e10", name: "Back Squat", sets: 1, reps: [1], weights: [90], rpe: [8], type: "compound", muscle: "legs" },
+        { id: "e11", name: "Back Squat (werksets)", sets: 3, reps: [5,5,5], weights: [75,80,82.5], rpe: [7,8,8.5], type: "compound", muscle: "legs" },
+        { id: "e12", name: "Close Stand Squats", sets: 3, reps: [5,5,5], weights: [65,67.5,70], rpe: [7,8,8], type: "compound", muscle: "legs" },
+        { id: "e13", name: "Leg Press", sets: 3, reps: [8,8,8], weights: [120,140,160], rpe: [7,8,9], type: "compound", muscle: "legs" },
+        { id: "e14", name: "Leg Extensions", sets: 3, reps: [15,15,15], weights: [41,45,50], rpe: [8,8.5,9], type: "accessory", muscle: "legs" },
+        { id: "e15", name: "Seated Calf Raises", sets: 4, reps: [12,12,12,12], weights: [55,60,65,65], rpe: [7,8,8.5,9], type: "accessory", muscle: "legs" },
+      ]
+    },
+    {
+      id: 3, label: "Day 3 — Posterior Chain",
+      exercises: [
+        { id: "e16", name: "Deadlift", sets: 1, reps: [1], weights: [135], rpe: [8], type: "compound", muscle: "back" },
+        { id: "e17", name: "Deadlift (werksets)", sets: 3, reps: [5,5,5], weights: [115,120,125], rpe: [7,8,8.5], type: "compound", muscle: "back" },
+        { id: "e18", name: "Seated Leg Curl", sets: 3, reps: [10,10,10], weights: [41,43.5,45], rpe: [7,8,9], type: "accessory", muscle: "legs" },
+        { id: "e19", name: "Seated Row", sets: 3, reps: [8,8,8], weights: [59,66,66], rpe: [7,8,8.5], type: "compound", muscle: "back" },
+        { id: "e20", name: "Rear Delt Fly Machine", sets: 4, reps: [15,15,15,15], weights: [39,42,42,45], rpe: [7,8,8,9], type: "accessory", muscle: "shoulders" },
+        { id: "e21", name: "Kneeled Single Arm Cable Row", sets: 3, reps: [10,10,10], weights: [20.3,22.5,24.8], rpe: [7,8,8], type: "accessory", muscle: "back" },
+        { id: "e22", name: "Weighted Sit Ups", sets: 3, reps: [10,10,10], weights: [10,12.5,15], rpe: [7,8,9], type: "accessory", muscle: "core" },
+        { id: "e23", name: "Forearm Curls", sets: 3, reps: [15,15,15], weights: [10,10,10], rpe: [10,10,10], type: "accessory", muscle: "arms" },
+      ]
+    },
+    {
+      id: 4, label: "Day 4 — Upper Volume / Arms",
+      exercises: [
+        { id: "e24", name: "Bench Press", sets: 1, reps: [1], weights: [75], rpe: [8], type: "compound", muscle: "chest" },
+        { id: "e25", name: "Bench Press (werksets)", sets: 3, reps: [5,5,5], weights: [60,62.5,65], rpe: [7,7.5,8], type: "compound", muscle: "chest" },
+        { id: "e26", name: "Overhead Press", sets: 4, reps: [5,5,5,5], weights: [42,42,42,42], rpe: [7,7,8,8], type: "compound", muscle: "shoulders" },
+        { id: "e27", name: "Lat Pulldowns", sets: 5, reps: [8,8,8,8,8], weights: [55,57.5,57.5,60,60], rpe: [7,7.5,8,8,8.5], type: "compound", muscle: "back" },
+        { id: "e28", name: "Face Pulls", sets: 3, reps: [15,15,15], weights: [15,17.5,17.5], rpe: [7,8,8], type: "accessory", muscle: "shoulders" },
+        { id: "e29", name: "Standing Bicep Cable", sets: 4, reps: [10,10,10,10], weights: [50,52.5,55,57.5], rpe: [7,8,8,9], type: "accessory", muscle: "biceps" },
+        { id: "e30", name: "Incline Dumbbell Curls", sets: 3, reps: [10,10,10], weights: [10,12,12], rpe: [7,8,9], type: "accessory", muscle: "biceps" },
+        { id: "e31", name: "Rope Tricep Pushdown", sets: 4, reps: [12,12,12,12], weights: [29,31,34,34], rpe: [7,8,8,9], type: "accessory", muscle: "triceps" },
+        { id: "e32", name: "Standing Tricep Pushdown", sets: 3, reps: [12,12,12], weights: [20,22,24], rpe: [7,8,8], type: "accessory", muscle: "triceps" },
+      ]
+    },
+    {
+      id: 5, label: "Day 5 — Hypertrophy",
+      exercises: [
+        { id: "e33", name: "Incline Dumbbell Press", sets: 4, reps: [10,10,10,10], weights: [24,24,26,28], rpe: [7,8,8,9], type: "compound", muscle: "chest" },
+        { id: "e34", name: "Dumbbell Lateral Raises", sets: 4, reps: [15,15,15,15], weights: [8,10,10,10], rpe: [7,8,8,9], type: "accessory", muscle: "shoulders" },
+        { id: "e35", name: "Cable Curls", sets: 4, reps: [12,12,12,12], weights: [24,27,27,29], rpe: [7,8,8,9], type: "accessory", muscle: "biceps" },
+        { id: "e36", name: "Rope Tricep Pushdown", sets: 4, reps: [12,12,12,12], weights: [29,31,31,34], rpe: [7,8,8,9], type: "accessory", muscle: "triceps" },
+        { id: "e37", name: "Weighted Sit Ups", sets: 3, reps: [10,10,10], weights: [10,10,12.5], rpe: [7,8,9], type: "accessory", muscle: "core" },
+        { id: "e38", name: "Hyperextensions", sets: 3, reps: [12,12,12], weights: [12.5,15,17.5], rpe: [7,8,8], type: "accessory", muscle: "back" },
+        { id: "e39", name: "Seated Calf Raises", sets: 3, reps: [15,15,15], weights: [50,55,60], rpe: [7,8,9], type: "accessory", muscle: "legs" },
+      ]
+    }
+  ]
+};
+
+function applyProgression(week, results) {
+  const newDays = week.days.map(day => {
+    const newExercises = day.exercises.map(ex => {
+      const res = results[ex.id];
+      if (!res || !res.completed) return ex;
+      const isLower = ["legs"].includes(ex.muscle) && ex.type === "compound";
+      const step = isLower ? 5 : 2.5;
+      if (ex.type === "compound") {
+        const allSets = res.sets || [];
+        const failedSets = allSets.filter(s => s.status === "fail").length;
+        const partialSets = allSets.filter(s => s.status === "partial").length;
+        const avgRPE = allSets.length ? allSets.reduce((a,s) => a + (parseFloat(s.rpe)||0), 0) / allSets.length : 0;
+        const plannedAvgRPE = ex.rpe.reduce((a,b)=>a+b,0)/ex.rpe.length;
+        let delta = 0;
+        if (failedSets === 0 && partialSets === 0 && avgRPE <= plannedAvgRPE + 0.5) delta = step;
+        else if (failedSets >= 2 || avgRPE >= plannedAvgRPE + 2) delta = -step;
+        return { ...ex, weights: ex.weights.map(w => w > 0 ? Math.round((w + delta) * 2) / 2 : w) };
+      } else {
+        const allSets = res.sets || [];
+        const allHitMax = allSets.length > 0 && allSets.every(s => parseInt(s.reps) >= ex.reps[0]);
+        if (allHitMax) {
+          return { ...ex, weights: ex.weights.map(w => w > 0 ? Math.round((w + 1.25) * 2) / 2 : w) };
+        }
+        return ex;
+      }
+    });
+    return { ...day, exercises: newExercises };
+  });
+  return { ...week, weekNum: week.weekNum + 1, isDeload: false, days: newDays };
+}
+
+function generateDeload(week) {
+  const newDays = week.days.map(day => ({
+    ...day,
+    exercises: day.exercises.map(ex => {
+      const newSetsCount = Math.max(2, Math.floor(ex.sets * 0.6));
+      return {
+        ...ex,
+        sets: newSetsCount,
+        reps: Array(newSetsCount).fill(ex.reps[0]),
+        weights: Array(newSetsCount).fill(0).map((_, i) => {
+          const w = ex.weights[i] || ex.weights[ex.weights.length - 1];
+          return w > 0 ? Math.round(w * 0.9 * 2) / 2 : 0;
+        }),
+        rpe: Array(newSetsCount).fill(7)
+      };
+    })
+  }));
+  return { ...week, weekNum: week.weekNum + 1, isDeload: true, days: newDays };
+}
+
+const PR_EXERCISES = ["Bench Press", "Back Squat", "Deadlift", "Overhead Press"];
+
+function computePRs(weeks, results) {
+  const prs = {};
+  PR_EXERCISES.forEach(name => { prs[name] = { weight: 0, e1rm: 0 }; });
+  weeks.forEach(week => {
+    week.days.forEach(day => {
+      day.exercises.forEach(ex => {
+        const baseName = ex.name.replace(" (werksets)", "");
+        if (!PR_EXERCISES.includes(baseName)) return;
+        const res = results[ex.id];
+        const useSets = res?.sets?.length > 0
+          ? res.sets.map((s,i) => ({ weight: parseFloat(s.weight)||ex.weights[i]||0, reps: parseInt(s.reps)||ex.reps[i]||1 }))
+          : ex.weights.map((w,i) => ({ weight: w, reps: ex.reps[i]||1 }));
+        useSets.forEach(s => {
+          if (s.weight > (prs[baseName]?.weight || 0)) prs[baseName].weight = s.weight;
+          const e1rm = Math.round(s.weight * (1 + s.reps / 30));
+          if (e1rm > (prs[baseName]?.e1rm || 0)) prs[baseName].e1rm = e1rm;
+        });
+      });
+    });
+  });
+  return prs;
+}
+
+function detectFatigue(results) {
+  let failures = 0, highRPE = 0;
+  Object.values(results).forEach(res => {
+    if (!res.sets) return;
+    res.sets.forEach(s => {
+      if (s.status === "fail") failures++;
+      if (parseFloat(s.rpe) >= 9.5) highRPE++;
+    });
+  });
+  const msgs = [];
+  if (failures >= 4) msgs.push("Meerdere mislukte sets gedetecteerd. Overweeg een deload.");
+  if (highRPE >= 5) msgs.push("RPE consistent hoog. Herstel lijkt laag.");
+  return msgs;
+}
+
+export default function App() {
+  const [weeks, setWeeks] = useState([initialWeek5]);
+  const [results, setResults] = useState({});
+  const [manualPRs, setManualPRs] = useState({});
+  const [loaded, setLoaded] = useState(false);
+  const [currentWeekIdx, setCurrentWeekIdx] = useState(0);
+  const [currentDayIdx, setCurrentDayIdx] = useState(0);
+  const [view, setView] = useState("workout");
+  const [showRPE, setShowRPE] = useState(false);
+  const [activeEx, setActiveEx] = useState(null);
+  const [editSets, setEditSets] = useState([]);
+  const [editLocked, setEditLocked] = useState(false);
+  const [editPR, setEditPR] = useState(null);
+  const [notification, setNotification] = useState(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [w, r, mp] = await Promise.all([
+          window.storage.get("vl_weeks").catch(() => null),
+          window.storage.get("vl_results").catch(() => null),
+          window.storage.get("vl_manual_prs").catch(() => null),
+        ]);
+        if (w?.value) setWeeks(JSON.parse(w.value));
+        if (r?.value) setResults(JSON.parse(r.value));
+        if (mp?.value) setManualPRs(JSON.parse(mp.value));
+      } catch {}
+      setLoaded(true);
+    }
+    load();
+  }, []);
+
+  const save = useCallback(async (w, r, mp) => {
+    try {
+      await Promise.all([
+        window.storage.set("vl_weeks", JSON.stringify(w)),
+        window.storage.set("vl_results", JSON.stringify(r)),
+        mp !== undefined ? window.storage.set("vl_manual_prs", JSON.stringify(mp)) : Promise.resolve(),
+      ]);
+    } catch {}
+  }, []);
+
+  const notify = (msg) => { setNotification(msg); setTimeout(() => setNotification(null), 2500); };
+
+  const currentWeek = weeks[currentWeekIdx] || weeks[0];
+  const currentDay = currentWeek?.days[currentDayIdx];
+
+  const openEdit = (ex) => {
+    const existing = results[ex.id];
+    const alreadyDone = existing?.completed || false;
+    const setsArr = Array.from({ length: ex.sets }, (_, i) => ({
+      weight: existing?.sets?.[i]?.weight ?? ex.weights[i] ?? ex.weights[0],
+      reps: existing?.sets?.[i]?.reps ?? ex.reps[i] ?? ex.reps[0],
+      rpe: existing?.sets?.[i]?.rpe ?? ex.rpe[i] ?? ex.rpe[0],
+      status: existing?.sets?.[i]?.status ?? "success",
+    }));
+    setActiveEx(ex);
+    setEditSets(setsArr);
+    setEditLocked(alreadyDone);
+  };
+
+  const updateSet = (i, field, val) => {
+    setEditSets(prev => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
+  };
+
+  const saveEdit = async () => {
+    const newResults = { ...results, [activeEx.id]: { sets: editSets, completed: true } };
+    setResults(newResults);
+    await save(weeks, newResults, manualPRs);
+    setActiveEx(null);
+    setEditSets([]);
+    setEditLocked(false);
+    notify("Opgeslagen!");
+  };
+
+  const handleNextWeek = async () => {
+    const base = weeks[weeks.length - 1];
+    const nextNum = base.weekNum + 1;
+    const isDeload = nextNum % 4 === 0;
+    const next = isDeload ? generateDeload(base) : applyProgression(base, results);
+    const newWeeks = [...weeks, next];
+    setWeeks(newWeeks);
+    await save(newWeeks, results, manualPRs);
+    setCurrentWeekIdx(newWeeks.length - 1);
+    setCurrentDayIdx(0);
+    notify(isDeload ? "Deload week gegenereerd!" : `Week ${next.weekNum} gegenereerd met progressie!`);
+  };
+
+  if (!loaded) {
+    return (
+      <div style={{ background:"#0a0a0a",minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'DM Mono',monospace",color:"#444",fontSize:13 }}>
+        laden...
+      </div>
+    );
+  }
+
+  const computedPRs = computePRs(weeks, results);
+  const prs = {};
+  PR_EXERCISES.forEach(name => {
+    const comp = computedPRs[name] || { weight: 0, e1rm: 0 };
+    const manual = manualPRs[name] || {};
+    prs[name] = {
+      weight: Math.max(comp.weight, manual.weight || 0),
+      e1rm: Math.max(comp.e1rm, manual.e1rm || 0),
+    };
+  });
+  const fatigueWarnings = detectFatigue(results);
+
+  const volumeData = weeks.map(w => {
+    let vol = 0;
+    w.days.forEach(d => d.exercises.forEach(ex => {
+      ex.weights.forEach((wt, i) => { vol += (wt || 0) * (ex.reps[i] || ex.reps[0] || 0); });
+    }));
+    return { week: w.weekNum, vol: Math.round(vol) };
+  });
+  const maxVol = Math.max(...volumeData.map(v => v.vol), 1);
+
+  const muscleVol = (() => {
+    const mv = {};
+    currentWeek?.days.forEach(d => d.exercises.forEach(ex => {
+      const v = ex.weights.reduce((s,w,i) => s + (w||0)*((ex.reps[i]||ex.reps[0])||0), 0);
+      mv[ex.muscle] = (mv[ex.muscle] || 0) + v;
+    }));
+    return Object.entries(mv).sort((a,b) => b[1]-a[1]);
+  })();
+  const maxMv = muscleVol[0]?.[1] || 1;
+
+  return (
+    <div style={{ background: "#0a0a0a", minHeight: "100vh", fontFamily: "'DM Mono', monospace", color: "#e8e8e8", paddingBottom: 80 }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@500;700&display=swap');
+        *{box-sizing:border-box}
+        ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+        .btn-g{background:transparent;border:1px solid #222;color:#888;padding:7px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit;transition:all .15s}
+        .btn-g:hover{border-color:#3a3a3a;color:#ccc;background:#111}
+        .btn-a{background:${ACCENT};border:none;color:#000;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:500;transition:all .15s}
+        .btn-a:hover{background:${ACCENT_DIM}}
+        .num-in{background:#161616;border:1px solid #252525;color:#e8e8e8;padding:7px 8px;border-radius:6px;font-family:inherit;font-size:13px;width:64px;text-align:center}
+        .num-in:focus{outline:none;border-color:${ACCENT}}
+        .st-btn{background:#111;border:1px solid #222;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-family:inherit;color:#666;transition:all .15s}
+        .st-btn:hover{border-color:#333}
+        .st-s{background:#0a1a0a!important;border-color:#2a5a2a!important;color:#5fcf5f!important}
+        .st-p{background:#1a1400!important;border-color:#5a4a00!important;color:#e0b030!important}
+        .st-f{background:#1a0a0a!important;border-color:#5a2020!important;color:#cf5f5f!important}
+        .nav-b{background:transparent;border:none;color:#444;cursor:pointer;font-size:10px;font-family:inherit;padding:8px 14px;transition:color .15s;display:flex;flex-direction:column;align-items:center;gap:3px}
+        .nav-b.act{color:${ACCENT}}
+        .tab-b{background:transparent;border:none;border-bottom:2px solid transparent;color:#444;cursor:pointer;font-family:inherit;font-size:12px;padding:8px 10px;transition:all .15s}
+        .tab-b.act{color:${ACCENT};border-bottom-color:${ACCENT}}
+        .ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);z-index:100;display:flex;align-items:flex-end}
+        .sh{background:#111;border-radius:16px 16px 0 0;padding:20px 16px 30px;width:100%;max-height:92vh;overflow-y:auto}
+        .ex-c{background:#111;border:1px solid #1c1c1c;border-radius:8px;padding:14px 16px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+        .ex-c:hover{border-color:#2a2a2a}
+        .ex-c.done{border-left:3px solid #2a5a2a}
+      `}</style>
+
+      {notification && (
+        <div style={{ position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",background:ACCENT,color:"#000",padding:"10px 18px",borderRadius:8,zIndex:300,fontSize:13,fontWeight:500,boxShadow:`0 0 24px ${ACCENT}55`,whiteSpace:"nowrap" }}>
+          {notification}
+        </div>
+      )}
+
+      {/* Header */}
+      <div style={{ padding:"18px 16px 12px",borderBottom:"1px solid #161616" }}>
+        <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center" }}>
+          <div>
+            <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:20,fontWeight:700,letterSpacing:"-0.5px" }}>
+              VIBE<span style={{ color:ACCENT }}>LIFT</span>
+            </div>
+            <div style={{ fontSize:10,color:"#333",marginTop:1,letterSpacing:"0.08em" }}>ADAPTIVE POWERBUILDING</div>
+          </div>
+          <button className="btn-g" style={{ fontSize:11,padding:"5px 10px" }} onClick={() => setShowRPE(true)}>RPE ?</button>
+        </div>
+      </div>
+
+      {/* WORKOUT VIEW */}
+      {view === "workout" && (
+        <div style={{ padding:"0 16px" }}>
+          <div style={{ display:"flex",gap:8,marginTop:14,marginBottom:10,alignItems:"center" }}>
+            <select
+              value={currentWeekIdx}
+              onChange={e => { setCurrentWeekIdx(+e.target.value); setCurrentDayIdx(0); }}
+              style={{ flex:1,background:"#131313",border:"1px solid #222",color:"#ccc",padding:"8px 10px",borderRadius:6,fontFamily:"inherit",fontSize:12 }}
+            >
+              {weeks.map((w,i) => (
+                <option key={i} value={i}>Week {w.weekNum}{w.isDeload?" — DELOAD":""}</option>
+              ))}
+            </select>
+            {currentWeekIdx === weeks.length - 1 && (
+              <button className="btn-a" onClick={handleNextWeek} style={{ fontSize:12,padding:"8px 12px",whiteSpace:"nowrap" }}>+ Week</button>
+            )}
+          </div>
+
+          {fatigueWarnings.length > 0 && (
+            <div style={{ background:"#1c1000",border:"1px solid #4a2800",borderRadius:6,padding:"9px 12px",marginBottom:10,fontSize:11,color:"#e09030" }}>
+              ⚠ {fatigueWarnings[0]}
+            </div>
+          )}
+
+          <div style={{ display:"flex",borderBottom:"1px solid #161616",marginBottom:14,overflowX:"auto" }}>
+            {currentWeek?.days.map((d,i) => (
+              <button key={i} className={`tab-b ${currentDayIdx===i?"act":""}`} onClick={() => setCurrentDayIdx(i)}>
+                D{i+1}
+              </button>
+            ))}
+          </div>
+
+          {currentDay && (
+            <>
+              <div style={{ fontSize:10,color:"#444",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:12 }}>{currentDay.label}</div>
+              {currentDay.exercises.map(ex => {
+                const done = results[ex.id]?.completed;
+                const baseName = ex.name.replace(" (werksets)","");
+                const isPR = PR_EXERCISES.includes(baseName);
+                return (
+                  <div key={ex.id} className={`ex-c ${done?"done":""}`} onClick={() => openEdit(ex)}>
+                    <div style={{ display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:5 }}>
+                      <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:14,fontWeight:500,color:done?"#666":"#e0e0e0",lineHeight:1.3 }}>{ex.name}</div>
+                      <div style={{ display:"flex",gap:5,alignItems:"center",flexShrink:0,marginLeft:8 }}>
+                        {isPR && ex.weights.some(w=>w>0) && <span style={{ background:"#1a2000",border:"1px solid #3a4800",color:ACCENT,fontSize:9,padding:"2px 6px",borderRadius:3 }}>PR</span>}
+                        {done && <span style={{ color:"#2a6a2a",fontSize:14 }}>✓</span>}
+                      </div>
+                    </div>
+                    <div style={{ fontSize:11,color:"#444",lineHeight:1.6 }}>
+                      <span style={{ color:"#666" }}>{ex.sets}×{ex.reps[0]}</span>
+                      {" — "}
+                      <span style={{ color:"#888" }}>{ex.weights.map(w=>w>0?w:"BW").join(" / ")} kg</span>
+                      {" — "}
+                      <span>RPE {ex.rpe.join(" / ")}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* DASHBOARD VIEW */}
+      {view === "dashboard" && (
+        <div style={{ padding:"16px" }}>
+          <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700,marginBottom:14,letterSpacing:"-0.3px" }}>Dashboard</div>
+
+          <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8 }}>
+            <div style={{ fontSize:10,color:"#444",letterSpacing:"0.08em",textTransform:"uppercase" }}>Personal Records</div>
+            <div style={{ fontSize:10,color:"#333" }}>tik om aan te passen</div>
+          </div>
+          <div style={{ display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:18 }}>
+            {PR_EXERCISES.map(name => (
+              <div key={name}
+                onClick={() => setEditPR({ name, weight: prs[name]?.weight || 0, e1rm: prs[name]?.e1rm || 0 })}
+                style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"12px 14px",cursor:"pointer",transition:"border-color .15s",position:"relative" }}
+                onMouseEnter={e => e.currentTarget.style.borderColor="#2a2a2a"}
+                onMouseLeave={e => e.currentTarget.style.borderColor="#1c1c1c"}
+              >
+                <div style={{ display:"flex",justifyContent:"space-between",alignItems:"flex-start" }}>
+                  <div style={{ fontSize:10,color:"#444",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.05em" }}>{name}</div>
+                  <span style={{ fontSize:14,color:"#333" }}>✎</span>
+                </div>
+                <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:22,fontWeight:700,color:ACCENT,lineHeight:1 }}>
+                  {prs[name]?.weight||"—"}
+                  <span style={{ fontSize:11,color:"#555",fontWeight:400 }}> kg</span>
+                </div>
+                <div style={{ fontSize:10,color:"#333",marginTop:4 }}>~{prs[name]?.e1rm||"—"} kg e1RM</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ fontSize:10,color:"#444",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:8 }}>Volume per week</div>
+          <div style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"14px 12px",marginBottom:18 }}>
+            <div style={{ display:"flex",alignItems:"flex-end",gap:5,height:72 }}>
+              {volumeData.map((v,i) => (
+                <div key={i} style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:3 }}>
+                  <div style={{ width:"100%",background:currentWeekIdx===i?ACCENT:"#222",borderRadius:"3px 3px 0 0",height:`${Math.round((v.vol/maxVol)*62)}px`,minHeight:3,transition:"height .3s" }} />
+                  <div style={{ fontSize:9,color:"#333" }}>W{v.week}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ fontSize:10,color:"#444",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:8 }}>Spiergroep volume (week {currentWeek.weekNum})</div>
+          <div style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"14px" }}>
+            {muscleVol.map(([m,v]) => (
+              <div key={m} style={{ marginBottom:10 }}>
+                <div style={{ display:"flex",justifyContent:"space-between",fontSize:11,color:"#666",marginBottom:4 }}>
+                  <span style={{ textTransform:"capitalize" }}>{m}</span>
+                  <span style={{ color:"#444" }}>{Math.round(v).toLocaleString()} kg</span>
+                </div>
+                <div style={{ background:"#1a1a1a",borderRadius:2,height:3 }}>
+                  <div style={{ background:ACCENT,borderRadius:2,height:3,width:`${(v/maxMv)*100}%`,opacity:.65,transition:"width .4s" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* HISTORY VIEW */}
+      {view === "history" && (
+        <div style={{ padding:"16px" }}>
+          <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700,marginBottom:14 }}>Historie</div>
+          {weeks.map((w,wi) => (
+            <div key={wi} style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"13px 14px",marginBottom:8 }}>
+              <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center" }}>
+                <div>
+                  <span style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:14,fontWeight:500 }}>Week {w.weekNum}</span>
+                  {w.isDeload && <span style={{ marginLeft:8,background:"#1c1200",border:"1px solid #4a3000",color:"#c08020",fontSize:10,padding:"2px 7px",borderRadius:3 }}>DELOAD</span>}
+                </div>
+                <button className="btn-g" style={{ fontSize:11,padding:"4px 10px" }} onClick={() => { setCurrentWeekIdx(wi); setView("workout"); }}>
+                  Open →
+                </button>
+              </div>
+              <div style={{ fontSize:10,color:"#333",marginTop:5 }}>
+                {w.days.length} dagen · {w.days.reduce((s,d)=>s+d.exercises.length,0)} oefeningen
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* BOTTOM NAV */}
+      <div style={{ position:"fixed",bottom:0,left:0,right:0,background:"#0a0a0a",borderTop:"1px solid #161616",display:"flex",justifyContent:"space-around",padding:"6px 0 10px" }}>
+        {[
+          { id:"workout", icon:"⚡", label:"Training" },
+          { id:"dashboard", icon:"◈", label:"Dashboard" },
+          { id:"history", icon:"◷", label:"Historie" },
+        ].map(n => (
+          <button key={n.id} className={`nav-b ${view===n.id?"act":""}`} onClick={() => setView(n.id)}>
+            <span style={{ fontSize:20 }}>{n.icon}</span>
+            <span>{n.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* RPE MODAL */}
+      {showRPE && (
+        <div className="ov" onClick={() => setShowRPE(false)}>
+          <div className="sh" onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700,marginBottom:14 }}>RPE Schaal</div>
+            {[[6,"Licht","~4 reps over"],[7,"Redelijk zwaar","~3 reps over"],[8,"Zwaar maar gecontroleerd","~2 reps over"],[9,"Bijna maximale inspanning","~1 rep over"],[10,"Volledig failure","0 reps over"]].map(([r,l,s]) => (
+              <div key={r} style={{ display:"flex",alignItems:"center",gap:14,padding:"10px 0",borderBottom:"1px solid #161616" }}>
+                <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:22,fontWeight:700,color:ACCENT,minWidth:28 }}>{r}</div>
+                <div>
+                  <div style={{ fontSize:13,color:"#ccc" }}>{l}</div>
+                  <div style={{ fontSize:11,color:"#444" }}>{s}</div>
+                </div>
+              </div>
+            ))}
+            <button className="btn-g" style={{ width:"100%",marginTop:14 }} onClick={() => setShowRPE(false)}>Sluiten</button>
+          </div>
+        </div>
+      )}
+
+      {/* EXERCISE EDIT MODAL */}
+      {activeEx && (
+        <div className="ov">
+          <div className="sh">
+            <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12 }}>
+              <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:14,fontWeight:700,color:"#e0e0e0" }}>{activeEx.name}</div>
+              <button className="btn-g" style={{ padding:"4px 10px",fontSize:11 }} onClick={() => { setActiveEx(null); setEditSets([]); setEditLocked(false); }}>✕</button>
+            </div>
+            <div style={{ fontSize:11,color:"#444",marginBottom:14 }}>
+              Gepland: {activeEx.sets}×{activeEx.reps[0]} — {activeEx.weights.map(w=>w>0?w:"BW").join("/")} kg — RPE {activeEx.rpe.join("/")}
+            </div>
+
+            {editLocked ? (
+              <>
+                {/* Read-only view of saved sets */}
+                {editSets.map((s, i) => (
+                  <div key={i} style={{ background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:8,padding:"12px",marginBottom:8,opacity:0.7 }}>
+                    <div style={{ fontSize:10,color:"#333",marginBottom:8 }}>Set {i+1}</div>
+                    <div style={{ display:"flex",gap:12,fontSize:13,color:"#888" }}>
+                      <span><span style={{ color:"#444",fontSize:10 }}>kg </span>{s.weight}</span>
+                      <span><span style={{ color:"#444",fontSize:10 }}>reps </span>{s.reps}</span>
+                      <span><span style={{ color:"#444",fontSize:10 }}>RPE </span>{s.rpe}</span>
+                      <span style={{ marginLeft:"auto",fontSize:12,color: s.status==="success"?"#5fcf5f":s.status==="partial"?"#e0b030":"#cf5f5f" }}>
+                        {s.status==="success"?"✔":s.status==="partial"?"~":"✖"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                <div style={{ background:"#1a1000",border:"1px solid #3a2800",borderRadius:8,padding:"12px 14px",marginTop:6,marginBottom:12,fontSize:12,color:"#c08030" }}>
+                  Deze oefening is al opgeslagen. Wil je de waardes aanpassen?
+                </div>
+                <div style={{ display:"flex",gap:8 }}>
+                  <button className="btn-g" style={{ flex:1,padding:"12px" }} onClick={() => { setActiveEx(null); setEditSets([]); setEditLocked(false); }}>
+                    Annuleren
+                  </button>
+                  <button className="btn-a" style={{ flex:1,padding:"12px",background:"#333",color:"#ccc" }} onClick={() => setEditLocked(false)}>
+                    Ja, aanpassen
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {editSets.map((s, i) => (
+                  <div key={i} style={{ background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:8,padding:"12px",marginBottom:8 }}>
+                    <div style={{ fontSize:10,color:"#333",marginBottom:8 }}>
+                      Set {i+1} — plan: {activeEx.reps[i]||activeEx.reps[0]} reps @ {activeEx.weights[i]||activeEx.weights[0]} kg / RPE {activeEx.rpe[i]||activeEx.rpe[0]}
+                    </div>
+                    <div style={{ display:"flex",gap:8,marginBottom:10,alignItems:"flex-end" }}>
+                      {[["weight","kg"],["reps","reps"],["rpe","RPE"]].map(([field,lbl]) => (
+                        <div key={field} style={{ flex:1 }}>
+                          <div style={{ fontSize:9,color:"#444",marginBottom:4,textTransform:"uppercase" }}>{lbl}</div>
+                          <input
+                            className="num-in"
+                            type="number"
+                            step={field==="rpe"?"0.5":field==="weight"?"0.5":"1"}
+                            value={s[field]}
+                            style={{ width:"100%" }}
+                            onChange={e => updateSet(i, field, e.target.value)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display:"flex",gap:6 }}>
+                      {[["success","✔ Gelukt"],["partial","~ Deels"],["fail","✖ Mislukt"]].map(([st,lbl]) => (
+                        <button key={st} className="st-btn"
+                          style={s.status===st ? (st==="success"?{background:"#0a1a0a",borderColor:"#2a5a2a",color:"#5fcf5f"}:st==="partial"?{background:"#1a1400",borderColor:"#5a4a00",color:"#e0b030"}:{background:"#1a0a0a",borderColor:"#5a2020",color:"#cf5f5f"}) : {}}
+                          onClick={() => updateSet(i,"status",st)}>
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <button className="btn-a" style={{ width:"100%",marginTop:10,padding:"13px",fontSize:14 }} onClick={saveEdit}>
+                  Opslaan
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {/* PR EDIT MODAL */}
+      {editPR && (
+        <div className="ov">
+          <div className="sh">
+            <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6 }}>
+              <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700 }}>PR aanpassen</div>
+              <button className="btn-g" style={{ padding:"4px 10px",fontSize:11 }} onClick={() => setEditPR(null)}>✕</button>
+            </div>
+            <div style={{ fontSize:11,color:"#444",marginBottom:18 }}>{editPR.name}</div>
+
+            <div style={{ marginBottom:14 }}>
+              <div style={{ fontSize:10,color:"#444",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6 }}>PR gewicht (kg)</div>
+              <input
+                className="num-in"
+                type="number"
+                step="0.5"
+                min="0"
+                value={editPR.weight}
+                style={{ width:"100%",fontSize:18,padding:"10px" }}
+                onChange={e => setEditPR(prev => ({ ...prev, weight: parseFloat(e.target.value)||0 }))}
+              />
+            </div>
+
+            <div style={{ marginBottom:20 }}>
+              <div style={{ fontSize:10,color:"#444",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6 }}>e1RM (kg) — optioneel</div>
+              <input
+                className="num-in"
+                type="number"
+                step="0.5"
+                min="0"
+                value={editPR.e1rm}
+                style={{ width:"100%",fontSize:18,padding:"10px" }}
+                onChange={e => setEditPR(prev => ({ ...prev, e1rm: parseFloat(e.target.value)||0 }))}
+              />
+              <div style={{ fontSize:10,color:"#333",marginTop:6 }}>
+                Laat leeg om automatisch te berekenen. Formule: gewicht × (1 + reps / 30)
+              </div>
+            </div>
+
+            <button className="btn-a" style={{ width:"100%",padding:"13px",fontSize:14 }} onClick={() => {
+              const newManual = { ...manualPRs, [editPR.name]: { weight: editPR.weight, e1rm: editPR.e1rm } };
+              setManualPRs(newManual);
+              save(weeks, results, newManual);
+              setEditPR(null);
+              notify("PR opgeslagen!");
+            }}>
+              Opslaan
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
