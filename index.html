@@ -1,7 +1,33 @@
-import { useState, useEffect, useCallback } from "react";
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<title>VibeLift</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  html,body,#root{margin:0;padding:0;background:#0a0a0a;min-height:100vh}
+  body{-webkit-text-size-adjust:100%}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
 
 const ACCENT = "#C8FF00";
 const ACCENT_DIM = "#a3cc00";
+
+// localStorage helpers (vervangt window.storage)
+const store = {
+  get: (key) => { try { const v = localStorage.getItem(key); return v ? { value: v } : null; } catch { return null; } },
+  set: (key, val) => { try { localStorage.setItem(key, val); } catch {} },
+};
 
 const initialWeek5 = {
   weekNum: 1,
@@ -164,7 +190,7 @@ function detectFatigue(results) {
   return msgs;
 }
 
-export default function App() {
+function App() {
   const [weeks, setWeeks] = useState([initialWeek5]);
   const [results, setResults] = useState({});
   const [manualPRs, setManualPRs] = useState({});
@@ -180,30 +206,21 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const [w, r, mp] = await Promise.all([
-          window.storage.get("vl_weeks").catch(() => null),
-          window.storage.get("vl_results").catch(() => null),
-          window.storage.get("vl_manual_prs").catch(() => null),
-        ]);
-        if (w?.value) setWeeks(JSON.parse(w.value));
-        if (r?.value) setResults(JSON.parse(r.value));
-        if (mp?.value) setManualPRs(JSON.parse(mp.value));
-      } catch {}
-      setLoaded(true);
-    }
-    load();
+    try {
+      const w = store.get("vl_weeks");
+      const r = store.get("vl_results");
+      const mp = store.get("vl_manual_prs");
+      if (w?.value) setWeeks(JSON.parse(w.value));
+      if (r?.value) setResults(JSON.parse(r.value));
+      if (mp?.value) setManualPRs(JSON.parse(mp.value));
+    } catch {}
+    setLoaded(true);
   }, []);
 
-  const save = useCallback(async (w, r, mp) => {
-    try {
-      await Promise.all([
-        window.storage.set("vl_weeks", JSON.stringify(w)),
-        window.storage.set("vl_results", JSON.stringify(r)),
-        mp !== undefined ? window.storage.set("vl_manual_prs", JSON.stringify(mp)) : Promise.resolve(),
-      ]);
-    } catch {}
+  const save = useCallback((w, r, mp) => {
+    store.set("vl_weeks", JSON.stringify(w));
+    store.set("vl_results", JSON.stringify(r));
+    if (mp !== undefined) store.set("vl_manual_prs", JSON.stringify(mp));
   }, []);
 
   const notify = (msg) => { setNotification(msg); setTimeout(() => setNotification(null), 2500); };
@@ -229,24 +246,24 @@ export default function App() {
     setEditSets(prev => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
   };
 
-  const saveEdit = async () => {
+  const saveEdit = () => {
     const newResults = { ...results, [activeEx.id]: { sets: editSets, completed: true } };
     setResults(newResults);
-    await save(weeks, newResults, manualPRs);
+    save(weeks, newResults, manualPRs);
     setActiveEx(null);
     setEditSets([]);
     setEditLocked(false);
     notify("Opgeslagen!");
   };
 
-  const handleNextWeek = async () => {
+  const handleNextWeek = () => {
     const base = weeks[weeks.length - 1];
     const nextNum = base.weekNum + 1;
     const isDeload = nextNum % 4 === 0;
     const next = isDeload ? generateDeload(base) : applyProgression(base, results);
     const newWeeks = [...weeks, next];
     setWeeks(newWeeks);
-    await save(newWeeks, results, manualPRs);
+    save(newWeeks, results, manualPRs);
     setCurrentWeekIdx(newWeeks.length - 1);
     setCurrentDayIdx(0);
     notify(isDeload ? "Deload week gegenereerd!" : `Week ${next.weekNum} gegenereerd met progressie!`);
@@ -305,9 +322,6 @@ export default function App() {
         .num-in:focus{outline:none;border-color:${ACCENT}}
         .st-btn{background:#111;border:1px solid #222;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:11px;font-family:inherit;color:#666;transition:all .15s}
         .st-btn:hover{border-color:#333}
-        .st-s{background:#0a1a0a!important;border-color:#2a5a2a!important;color:#5fcf5f!important}
-        .st-p{background:#1a1400!important;border-color:#5a4a00!important;color:#e0b030!important}
-        .st-f{background:#1a0a0a!important;border-color:#5a2020!important;color:#cf5f5f!important}
         .nav-b{background:transparent;border:none;color:#444;cursor:pointer;font-size:10px;font-family:inherit;padding:8px 14px;transition:color .15s;display:flex;flex-direction:column;align-items:center;gap:3px}
         .nav-b.act{color:${ACCENT}}
         .tab-b{background:transparent;border:none;border-bottom:2px solid transparent;color:#444;cursor:pointer;font-family:inherit;font-size:12px;padding:8px 10px;transition:all .15s}
@@ -320,12 +334,11 @@ export default function App() {
       `}</style>
 
       {notification && (
-        <div style={{ position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",background:ACCENT,color:"#000",padding:"10px 18px",borderRadius:8,zIndex:300,fontSize:13,fontWeight:500,boxShadow:`0 0 24px ${ACCENT}55`,whiteSpace:"nowrap" }}>
+        <div style={{ position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",background:ACCENT,color:"#000",padding:"10px 18px",borderRadius:8,zIndex:300,fontSize:13,fontWeight:500,whiteSpace:"nowrap" }}>
           {notification}
         </div>
       )}
 
-      {/* Header */}
       <div style={{ padding:"18px 16px 12px",borderBottom:"1px solid #161616" }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center" }}>
           <div>
@@ -338,7 +351,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* WORKOUT VIEW */}
       {view === "workout" && (
         <div style={{ padding:"0 16px" }}>
           <div style={{ display:"flex",gap:8,marginTop:14,marginBottom:10,alignItems:"center" }}>
@@ -401,7 +413,6 @@ export default function App() {
         </div>
       )}
 
-      {/* DASHBOARD VIEW */}
       {view === "dashboard" && (
         <div style={{ padding:"16px" }}>
           <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700,marginBottom:14,letterSpacing:"-0.3px" }}>Dashboard</div>
@@ -414,9 +425,7 @@ export default function App() {
             {PR_EXERCISES.map(name => (
               <div key={name}
                 onClick={() => setEditPR({ name, weight: prs[name]?.weight || 0, e1rm: prs[name]?.e1rm || 0 })}
-                style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"12px 14px",cursor:"pointer",transition:"border-color .15s",position:"relative" }}
-                onMouseEnter={e => e.currentTarget.style.borderColor="#2a2a2a"}
-                onMouseLeave={e => e.currentTarget.style.borderColor="#1c1c1c"}
+                style={{ background:"#111",border:"1px solid #1c1c1c",borderRadius:8,padding:"12px 14px",cursor:"pointer" }}
               >
                 <div style={{ display:"flex",justifyContent:"space-between",alignItems:"flex-start" }}>
                   <div style={{ fontSize:10,color:"#444",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.05em" }}>{name}</div>
@@ -436,7 +445,7 @@ export default function App() {
             <div style={{ display:"flex",alignItems:"flex-end",gap:5,height:72 }}>
               {volumeData.map((v,i) => (
                 <div key={i} style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:3 }}>
-                  <div style={{ width:"100%",background:currentWeekIdx===i?ACCENT:"#222",borderRadius:"3px 3px 0 0",height:`${Math.round((v.vol/maxVol)*62)}px`,minHeight:3,transition:"height .3s" }} />
+                  <div style={{ width:"100%",background:currentWeekIdx===i?ACCENT:"#222",borderRadius:"3px 3px 0 0",height:`${Math.round((v.vol/maxVol)*62)}px`,minHeight:3 }} />
                   <div style={{ fontSize:9,color:"#333" }}>W{v.week}</div>
                 </div>
               ))}
@@ -452,7 +461,7 @@ export default function App() {
                   <span style={{ color:"#444" }}>{Math.round(v).toLocaleString()} kg</span>
                 </div>
                 <div style={{ background:"#1a1a1a",borderRadius:2,height:3 }}>
-                  <div style={{ background:ACCENT,borderRadius:2,height:3,width:`${(v/maxMv)*100}%`,opacity:.65,transition:"width .4s" }} />
+                  <div style={{ background:ACCENT,borderRadius:2,height:3,width:`${(v/maxMv)*100}%`,opacity:.65 }} />
                 </div>
               </div>
             ))}
@@ -460,7 +469,6 @@ export default function App() {
         </div>
       )}
 
-      {/* HISTORY VIEW */}
       {view === "history" && (
         <div style={{ padding:"16px" }}>
           <div style={{ fontFamily:"'Space Grotesk',sans-serif",fontSize:15,fontWeight:700,marginBottom:14 }}>Historie</div>
@@ -483,7 +491,6 @@ export default function App() {
         </div>
       )}
 
-      {/* BOTTOM NAV */}
       <div style={{ position:"fixed",bottom:0,left:0,right:0,background:"#0a0a0a",borderTop:"1px solid #161616",display:"flex",justifyContent:"space-around",padding:"6px 0 10px" }}>
         {[
           { id:"workout", icon:"⚡", label:"Training" },
@@ -497,7 +504,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* RPE MODAL */}
       {showRPE && (
         <div className="ov" onClick={() => setShowRPE(false)}>
           <div className="sh" onClick={e => e.stopPropagation()}>
@@ -516,7 +522,6 @@ export default function App() {
         </div>
       )}
 
-      {/* EXERCISE EDIT MODAL */}
       {activeEx && (
         <div className="ov">
           <div className="sh">
@@ -530,7 +535,6 @@ export default function App() {
 
             {editLocked ? (
               <>
-                {/* Read-only view of saved sets */}
                 {editSets.map((s, i) => (
                   <div key={i} style={{ background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:8,padding:"12px",marginBottom:8,opacity:0.7 }}>
                     <div style={{ fontSize:10,color:"#333",marginBottom:8 }}>Set {i+1}</div>
@@ -548,12 +552,8 @@ export default function App() {
                   Deze oefening is al opgeslagen. Wil je de waardes aanpassen?
                 </div>
                 <div style={{ display:"flex",gap:8 }}>
-                  <button className="btn-g" style={{ flex:1,padding:"12px" }} onClick={() => { setActiveEx(null); setEditSets([]); setEditLocked(false); }}>
-                    Annuleren
-                  </button>
-                  <button className="btn-a" style={{ flex:1,padding:"12px",background:"#333",color:"#ccc" }} onClick={() => setEditLocked(false)}>
-                    Ja, aanpassen
-                  </button>
+                  <button className="btn-g" style={{ flex:1,padding:"12px" }} onClick={() => { setActiveEx(null); setEditSets([]); setEditLocked(false); }}>Annuleren</button>
+                  <button className="btn-a" style={{ flex:1,padding:"12px",background:"#333",color:"#ccc" }} onClick={() => setEditLocked(false)}>Ja, aanpassen</button>
                 </div>
               </>
             ) : (
@@ -597,7 +597,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {/* PR EDIT MODAL */}
+
       {editPR && (
         <div className="ov">
           <div className="sh">
@@ -606,36 +606,19 @@ export default function App() {
               <button className="btn-g" style={{ padding:"4px 10px",fontSize:11 }} onClick={() => setEditPR(null)}>✕</button>
             </div>
             <div style={{ fontSize:11,color:"#444",marginBottom:18 }}>{editPR.name}</div>
-
             <div style={{ marginBottom:14 }}>
               <div style={{ fontSize:10,color:"#444",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6 }}>PR gewicht (kg)</div>
-              <input
-                className="num-in"
-                type="number"
-                step="0.5"
-                min="0"
-                value={editPR.weight}
+              <input className="num-in" type="number" step="0.5" min="0" value={editPR.weight}
                 style={{ width:"100%",fontSize:18,padding:"10px" }}
-                onChange={e => setEditPR(prev => ({ ...prev, weight: parseFloat(e.target.value)||0 }))}
-              />
+                onChange={e => setEditPR(prev => ({ ...prev, weight: parseFloat(e.target.value)||0 }))} />
             </div>
-
             <div style={{ marginBottom:20 }}>
               <div style={{ fontSize:10,color:"#444",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6 }}>e1RM (kg) — optioneel</div>
-              <input
-                className="num-in"
-                type="number"
-                step="0.5"
-                min="0"
-                value={editPR.e1rm}
+              <input className="num-in" type="number" step="0.5" min="0" value={editPR.e1rm}
                 style={{ width:"100%",fontSize:18,padding:"10px" }}
-                onChange={e => setEditPR(prev => ({ ...prev, e1rm: parseFloat(e.target.value)||0 }))}
-              />
-              <div style={{ fontSize:10,color:"#333",marginTop:6 }}>
-                Laat leeg om automatisch te berekenen. Formule: gewicht × (1 + reps / 30)
-              </div>
+                onChange={e => setEditPR(prev => ({ ...prev, e1rm: parseFloat(e.target.value)||0 }))} />
+              <div style={{ fontSize:10,color:"#333",marginTop:6 }}>Formule: gewicht × (1 + reps / 30)</div>
             </div>
-
             <button className="btn-a" style={{ width:"100%",padding:"13px",fontSize:14 }} onClick={() => {
               const newManual = { ...manualPRs, [editPR.name]: { weight: editPR.weight, e1rm: editPR.e1rm } };
               setManualPRs(newManual);
@@ -651,3 +634,8 @@ export default function App() {
     </div>
   );
 }
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
